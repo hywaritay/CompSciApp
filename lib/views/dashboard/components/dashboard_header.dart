@@ -2,15 +2,44 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_defaults.dart';
-import '../../../main.dart';
+import '../../../core/api/api_client.dart';
+import '../../../core/api/models/auth_models.dart';
 
-class DashboardHeader extends StatelessWidget {
+class DashboardHeader extends StatefulWidget {
   const DashboardHeader({super.key});
+
+  @override
+  State<DashboardHeader> createState() => _DashboardHeaderState();
+}
+
+class _DashboardHeaderState extends State<DashboardHeader> {
+  AuthResponse? _user;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    final user = await ApiClient.getSavedUser();
+    if (mounted) {
+      setState(() {
+        _user = user;
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final greeting = _getGreeting();
+    final displayName = _user?.username ?? 'Student';
+    final avatarLetter = displayName.isNotEmpty
+        ? displayName[0].toUpperCase()
+        : 'S';
 
     return ClipRRect(
       child: BackdropFilter(
@@ -31,11 +60,9 @@ class DashboardHeader extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // Profile Picture with Glass Effect
-              _buildProfileAvatar(isDark),
+              _buildProfileAvatar(isDark, avatarLetter),
               const SizedBox(width: 16),
-              
-              // Greeting and Name
+
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,28 +72,35 @@ class DashboardHeader extends StatelessWidget {
                       '$greeting 👋',
                       style: TextStyle(
                         fontSize: 14,
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.placeholder,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.placeholder,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'Yayah Waritay',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTextPrimary : Colors.black87,
-                      ),
-                    ),
+                    _isLoading
+                        ? SizedBox(
+                            height: 20,
+                            width: 120,
+                            child: LinearProgressIndicator(
+                              backgroundColor: isDark
+                                  ? Colors.white10
+                                  : Colors.grey.shade200,
+                            ),
+                          )
+                        : Text(
+                            displayName,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? AppColors.darkTextPrimary
+                                  : Colors.black87,
+                            ),
+                          ),
                   ],
                 ),
               ),
-              
-              // Notification Bell
-              //_buildNotificationBell(context, isDark),
-              //const SizedBox(width: 8),
-              
-              // Theme Toggle Button
-              //_buildThemeToggleButton(context, isDark),
             ],
           ),
         ),
@@ -74,7 +108,7 @@ class DashboardHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileAvatar(bool isDark) {
+  Widget _buildProfileAvatar(bool isDark, String letter) {
     return Container(
       width: 56,
       height: 56,
@@ -92,15 +126,12 @@ class DashboardHeader extends StatelessWidget {
             offset: const Offset(0, 4),
           ),
         ],
-        border: Border.all(
-          color: Colors.white.withOpacity(0.3),
-          width: 2,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
       ),
-      child: const Center(
+      child: Center(
         child: Text(
-          'Y',
-          style: TextStyle(
+          letter,
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -116,88 +147,4 @@ class DashboardHeader extends StatelessWidget {
     if (hour < 17) return 'Good afternoon';
     return 'Good evening';
   }
-
-  Widget _buildNotificationBell(BuildContext context, bool isDark) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withOpacity(0.1)
-            : Colors.grey.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Stack(
-        children: [
-          IconButton(
-            onPressed: () {
-              // Navigate to notifications
-            },
-            icon: Icon(
-              Icons.notifications_outlined,
-              color: isDark ? AppColors.darkTextPrimary : Colors.black87,
-            ),
-          ),
-          Positioned(
-            right: 10,
-            top: 10,
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                color: AppColors.accentPink,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.accentPink,
-                    blurRadius: 4,
-                    spreadRadius: 1,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildThemeToggleButton(BuildContext context, bool isDark) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [AppColors.primaryPurple.withOpacity(0.3), AppColors.primaryBlue.withOpacity(0.3)]
-              : [AppColors.primaryBlue.withOpacity(0.1), AppColors.primaryPurple.withOpacity(0.1)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.2)
-              : Colors.grey.withOpacity(0.2),
-        ),
-      ),
-      child: IconButton(
-        onPressed: () {
-          context.switchTheme();
-        },
-        icon: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          transitionBuilder: (child, animation) {
-            return RotationTransition(
-              turns: animation,
-              child: FadeTransition(opacity: animation, child: child),
-            );
-          },
-          child: Icon(
-            isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-            key: ValueKey(isDark),
-            color: isDark ? Colors.amber : AppColors.primaryBlue,
-            size: 24,
-          ),
-        ),
-      ),
-    );
-  }
 }
-

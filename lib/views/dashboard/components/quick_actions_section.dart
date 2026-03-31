@@ -29,14 +29,14 @@ class QuickActionsSection extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _buildGlassActionChip(
-                  context,
-                  icon: Icons.add_task,
-                  label: 'Add Assignment',
-                  gradientColors: [AppColors.primaryBlue, AppColors.accentCyan],
-                  onTap: () {},
-                ),
-                const SizedBox(width: 12),
+                // _buildGlassActionChip(
+                //   context,
+                //   icon: Icons.add_task,
+                //   label: 'Add Assignment',
+                //   gradientColors: [AppColors.primaryBlue, AppColors.accentCyan],
+                //   onTap: () {},
+                // ),
+                // const SizedBox(width: 12),
                 _buildGlassActionChip(
                   context,
                   icon: Icons.calculate_outlined,
@@ -46,22 +46,22 @@ class QuickActionsSection extends StatelessWidget {
                     Navigator.pushNamed(context, AppRoutes.gpaCalculator);
                   },
                 ),
-                const SizedBox(width: 12),
-                _buildGlassActionChip(
-                  context,
-                  icon: Icons.calendar_view_week,
-                  label: 'View Timetable',
-                  gradientColors: [AppColors.accentCyan, AppColors.primaryBlue],
-                  onTap: () {},
-                ),
-                const SizedBox(width: 12),
-                _buildGlassActionChip(
-                  context,
-                  icon: Icons.play_circle_outline,
-                  label: 'Start Study',
-                  gradientColors: [AppColors.primaryPurple, AppColors.accentPink],
-                  onTap: () {},
-                ),     
+                // const SizedBox(width: 12),
+                // _buildGlassActionChip(
+                //   context,
+                //   icon: Icons.calendar_view_week,
+                //   label: 'View Timetable',
+                //   gradientColors: [AppColors.accentCyan, AppColors.primaryBlue],
+                //   onTap: () {},
+                // ),
+                // const SizedBox(width: 12),
+                // _buildGlassActionChip(
+                //   context,
+                //   icon: Icons.play_circle_outline,
+                //   label: 'Start Study',
+                //   gradientColors: [AppColors.primaryPurple, AppColors.accentPink],
+                //   onTap: () {},
+                // ),
               ],
             ),
           ),

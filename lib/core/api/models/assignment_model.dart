@@ -5,6 +5,8 @@ class AssignmentResponse {
   final String assignmentTitle;
   final int importance;
   final String importanceText;
+  final String filePath;
+  final String originalFileName;
   final DateTime dateCreated;
   final DateTime dueDate;
 
@@ -15,6 +17,8 @@ class AssignmentResponse {
     required this.assignmentTitle,
     required this.importance,
     required this.importanceText,
+    required this.filePath,
+    required this.originalFileName,
     required this.dateCreated,
     required this.dueDate,
   });
@@ -27,6 +31,8 @@ class AssignmentResponse {
       assignmentTitle: json['assignmentTitle'] as String,
       importance: json['importance'] as int,
       importanceText: json['importanceText'] as String,
+      filePath: json['filePath'] as String,
+      originalFileName: json['originalFileName'] as String,
       dateCreated: DateTime.parse(json['dateCreated'] as String),
       dueDate: DateTime.parse(json['dueDate'] as String),
     );
@@ -39,6 +45,7 @@ class CreateAssignmentRequest {
   final String assignmentTitle;
   final int importance;
   final DateTime dueDate;
+  final String? filePath;
 
   CreateAssignmentRequest({
     required this.courseName,
@@ -46,14 +53,15 @@ class CreateAssignmentRequest {
     required this.assignmentTitle,
     required this.importance,
     required this.dueDate,
+    this.filePath,
   });
 
-  Map<String, dynamic> toJson() {
+  Map<String, String> toFields() {
     return {
       'courseName': courseName,
       'courseCode': courseCode,
       'assignmentTitle': assignmentTitle,
-      'importance': importance,
+      'importance': importance.toString(),
       'dueDate': dueDate.toIso8601String(),
     };
   }

@@ -1,40 +1,59 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/api/models/assignment_model.dart';
+import '../../../core/api/services/assignment_service.dart';
+import '../../../core/utils/file_download_util.dart';
+import '../../../core/routes/app_routes.dart';
 
-class AssignmentsCard extends StatelessWidget {
-  const AssignmentsCard({super.key});
+class AssignmentsCard extends StatefulWidget {
+  final String searchQuery;
+  const AssignmentsCard({super.key, this.searchQuery = ''});
+
+  @override
+  State<AssignmentsCard> createState() => _AssignmentsCardState();
+}
+
+class _AssignmentsCardState extends State<AssignmentsCard> {
+  List<AssignmentResponse> _assignments = [];
+  bool _isLoading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAssignments();
+  }
+
+  Future<void> _loadAssignments() async {
+    final response = await AssignmentService.getAllAssignments();
+    if (mounted) {
+      setState(() {
+        if (response.success && response.data != null) {
+          _assignments = response.data!;
+          if (_assignments.length > 3) {
+            _assignments = _assignments.sublist(0, 3);
+          }
+        } else {
+          _error = response.message;
+        }
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final assignments = [
-      _AssignmentData(
-        title: 'Database Design Project',
-        course: 'CSIT 104 - Database Systems',
-        dueDate: 'Mar 30, 2026',
-        status: 'pending',
-        priority: 'High',
-        progress: 0.65,
-      ),
-      _AssignmentData(
-        title: 'Programming Assignment 3',
-        course: 'CSIT 102 - Intro to Programming',
-        dueDate: 'Apr 2, 2026',
-        status: 'pending',
-        priority: 'Medium',
-        progress: 0.3,
-      ),
-      _AssignmentData(
-        title: 'Math Problem Set 5',
-        course: 'MATH 101 - Discrete Math',
-        dueDate: 'Apr 5, 2026',
-        status: 'pending',
-        priority: 'Low',
-        progress: 0.1,
-      ),
-    ];
+    final filteredAssignments = widget.searchQuery.isEmpty
+        ? _assignments
+        : _assignments.where((a) {
+            final q = widget.searchQuery.toLowerCase();
+            return a.assignmentTitle.toLowerCase().contains(q) ||
+                a.courseName.toLowerCase().contains(q) ||
+                a.courseCode.toLowerCase().contains(q);
+          }).toList();
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
@@ -73,34 +92,83 @@ class AssignmentsCard extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                ...assignments.map((assignment) => _buildAssignmentItem(context, assignment, isDark)),
-                
-                const SizedBox(height: 12),
-                
-                // View All Button
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.accentPink, AppColors.primaryPurple],
+                if (_isLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: CircularProgressIndicator(),
+                  )
+                else if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'Failed to load assignments',
+                      style: TextStyle(
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.placeholder,
                       ),
-                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'View All Assignments',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
+                  )
+                else if (filteredAssignments.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      widget.searchQuery.isNotEmpty
+                          ? 'No assignments match your search'
+                          : 'No assignments found',
+                      style: TextStyle(
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.placeholder,
+                      ),
+                    ),
+                  )
+                else
+                  ...filteredAssignments.map(
+                    (assignment) =>
+                        _buildAssignmentItem(context, assignment, isDark),
+                  ),
+
+                const SizedBox(height: 12),
+
+                Center(
+                  child: InkWell(
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.allAssignments),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            AppColors.accentPink,
+                            AppColors.primaryPurple,
+                          ],
                         ),
-                        SizedBox(width: 6),
-                        Icon(Icons.arrow_forward, color: Colors.white, size: 16),
-                      ],
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'View All Assignments',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
+                          SizedBox(width: 6),
+                          Icon(
+                            Icons.arrow_forward,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -112,13 +180,91 @@ class AssignmentsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildAssignmentItem(BuildContext context, _AssignmentData assignment, bool isDark) {
+  Future<void> _downloadAssignment(
+    BuildContext context,
+    String id,
+    String fileName,
+  ) async {
+    try {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Downloading $fileName...'),
+          backgroundColor: AppColors.accentPink,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      final filePath = await FileDownloadUtil.downloadAndSaveFile(
+        endpoint: '/Assignments/$id/download',
+        fileName: fileName,
+      );
+
+      if (context.mounted) {
+        if (filePath != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('$fileName saved to Downloads'),
+              backgroundColor: Colors.green,
+              behavior: SnackBarBehavior.floating,
+              action: SnackBarAction(
+                label: 'Open',
+                textColor: Colors.white,
+                onPressed: () => FileDownloadUtil.openFile(filePath),
+              ),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Download failed: Permission denied'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Download failed: ${e.toString()}'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  String _formatDueDate(DateTime dueDate) {
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[dueDate.month - 1]} ${dueDate.day}, ${dueDate.year}';
+  }
+
+  Widget _buildAssignmentItem(
+    BuildContext context,
+    AssignmentResponse assignment,
+    bool isDark,
+  ) {
     Color priorityColor;
-    switch (assignment.priority) {
-      case 'High':
+    switch (assignment.importance) {
+      case 2:
         priorityColor = Colors.red;
         break;
-      case 'Medium':
+      case 1:
         priorityColor = Colors.orange;
         break;
       default:
@@ -152,7 +298,11 @@ class AssignmentsCard extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.assignment_outlined, color: Colors.white, size: 20),
+                child: const Icon(
+                  Icons.assignment_outlined,
+                  color: Colors.white,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -160,19 +310,23 @@ class AssignmentsCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      assignment.title,
+                      assignment.assignmentTitle,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? AppColors.darkTextPrimary : Colors.black87,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : Colors.black87,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      assignment.course,
+                      '${assignment.courseCode} - ${assignment.courseName}',
                       style: TextStyle(
                         fontSize: 11,
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.placeholder,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.placeholder,
                       ),
                     ),
                   ],
@@ -185,7 +339,7 @@ class AssignmentsCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  assignment.priority,
+                  assignment.importanceText,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
@@ -195,55 +349,16 @@ class AssignmentsCard extends StatelessWidget {
               ),
             ],
           ),
-          
-          const SizedBox(height: 14),
-          
-          // Progress Bar
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Progress',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.placeholder,
-                    ),
-                  ),
-                  Text(
-                    '${(assignment.progress * 100).toInt()}%',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.accentPink,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: assignment.progress,
-                  backgroundColor: isDark
-                      ? Colors.white.withOpacity(0.1)
-                      : Colors.grey.withOpacity(0.2),
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accentPink),
-                  minHeight: 6,
-                ),
-              ),
-            ],
-          ),
-          
+
           const SizedBox(height: 12),
-          
-          // Due Date and Action
+
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.accentCyan.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
@@ -258,7 +373,7 @@ class AssignmentsCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Due: ${assignment.dueDate}',
+                      'Due: ${_formatDueDate(assignment.dueDate)}',
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
@@ -268,20 +383,41 @@ class AssignmentsCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Spacer(),
-              TextButton(
-                onPressed: () {},
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () => _downloadAssignment(
+                  context,
+                  assignment.id,
+                  assignment.originalFileName,
                 ),
-                child: const Text(
-                  'Continue',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.accentPink,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryPurple.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.download_outlined,
+                        size: 12,
+                        color: AppColors.primaryPurple,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Download',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.primaryPurple,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -291,22 +427,4 @@ class AssignmentsCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _AssignmentData {
-  final String title;
-  final String course;
-  final String dueDate;
-  final String status;
-  final String priority;
-  final double progress;
-
-  _AssignmentData({
-    required this.title,
-    required this.course,
-    required this.dueDate,
-    required this.status,
-    required this.priority,
-    required this.progress,
-  });
 }

@@ -6,6 +6,10 @@ import '../../views/gpa_calculator/gpa_calculator_page.dart';
 import '../../views/login/login_page.dart';
 import '../../views/onboarding/onboarding_page.dart';
 import '../../views/resources/resources_page.dart';
+import '../../views/resources/pages/all_courses_page.dart';
+import '../../views/resources/pages/all_assignments_page.dart';
+import '../../views/resources/pages/all_past_questions_page.dart';
+import '../../views/resources/pages/all_notes_page.dart';
 import '../../views/profile/profile_page.dart';
 import '../../views/settings/settings_page.dart';
 import '../../views/splash/splash_page.dart';
@@ -34,6 +38,18 @@ class RouteGenerator {
 
       case AppRoutes.resources:
         return CupertinoPageRoute(builder: (_) => const ResourcesPage());
+
+      case AppRoutes.allCourses:
+        return CupertinoPageRoute(builder: (_) => const AllCoursesPage());
+
+      case AppRoutes.allAssignments:
+        return CupertinoPageRoute(builder: (_) => const AllAssignmentsPage());
+
+      case AppRoutes.allPastQuestions:
+        return CupertinoPageRoute(builder: (_) => const AllPastQuestionsPage());
+
+      case AppRoutes.allNotes:
+        return CupertinoPageRoute(builder: (_) => const AllNotesPage());
 
       case AppRoutes.profile:
         return CupertinoPageRoute(builder: (_) => const ProfilePage());

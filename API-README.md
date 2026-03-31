@@ -593,17 +593,9 @@ POST /api/Assignments
 
 **Auth:** Admin, Lecturer
 
-**Request Body:**
+**Content-Type:** `multipart/form-data`
 
-```json
-{
-  "courseName": "Introduction to Programming",
-  "courseCode": "CS101",
-  "assignmentTitle": "Final Project Submission",
-  "importance": 2,
-  "dueDate": "2026-04-15T23:59:00Z"
-}
-```
+**Form Fields:**
 
 | Field | Type | Required | Constraints |
 |---|---|---|---|
@@ -612,13 +604,27 @@ POST /api/Assignments
 | `assignmentTitle` | `string` | Yes | Max 300 characters |
 | `importance` | `int` | No | `0`=Low, `1`=Medium (default), `2`=High |
 | `dueDate` | `DateTime` | Yes | Must not be in the past |
+| `file` | `file` | Yes | PDF, DOCX, or DOC only (max 20MB) |
+
+**Example (cURL):**
+
+```bash
+curl -X POST http://localhost:5294/api/Assignments \
+  -H "Authorization: Bearer <token>" \
+  -F "courseName=Introduction to Programming" \
+  -F "courseCode=CS101" \
+  -F "assignmentTitle=Final Project Submission" \
+  -F "importance=2" \
+  -F "dueDate=2026-04-15T23:59:00Z" \
+  -F "file=@/path/to/assignment.pdf"
+```
 
 **Response (201 Created):**
 
 ```json
 {
   "success": true,
-  "message": "Assignment created",
+  "message": "Assignment created successfully.",
   "data": {
     "id": "a1b2c3d4-...",
     "courseName": "Introduction to Programming",
@@ -626,6 +632,8 @@ POST /api/Assignments
     "assignmentTitle": "Final Project Submission",
     "importance": 2,
     "importanceText": "High",
+    "filePath": "uploads/assignments/...",
+    "originalFileName": "assignment.pdf",
     "dateCreated": "2026-03-30T11:00:00Z",
     "dueDate": "2026-04-15T23:59:00Z"
   },
@@ -684,6 +692,24 @@ GET /api/Assignments/{id}
 
 ---
 
+#### Download Assignment File
+
+```
+GET /api/Assignments/{id}/download
+```
+
+**Auth:** JWT required
+
+**Path Parameters:**
+
+| Param | Type |
+|---|---|
+| `id` | `Guid` |
+
+**Response:** Binary file stream with original filename. Use `response.blob()` in JavaScript to handle.
+
+---
+
 #### Update Assignment
 
 ```
@@ -692,13 +718,24 @@ PUT /api/Assignments/{id}
 
 **Auth:** Admin, Lecturer
 
+**Content-Type:** `multipart/form-data`
+
 **Path Parameters:**
 
 | Param | Type |
 |---|---|
 | `id` | `Guid` |
 
-**Request Body:** Same as Create Assignment
+**Form Fields:**
+
+| Field | Type | Required |
+|---|---|---|
+| `courseName` | `string` | Yes |
+| `courseCode` | `string` | Yes |
+| `assignmentTitle` | `string` | Yes |
+| `importance` | `int` | Yes |
+| `dueDate` | `DateTime` | Yes |
+| `file` | `file` | No (optional replacement) |
 
 **Response (200 OK):** `ApiResponse<AssignmentResponse>`
 
@@ -1107,7 +1144,7 @@ const login = async (email, password) => {
 };
 ```
 
-### 3. File upload (Notes / Past Questions)
+### 3. File upload (Notes / Past Questions / Assignments)
 
 ```javascript
 const uploadNote = async (courseName, courseCode, file) => {
@@ -1117,6 +1154,21 @@ const uploadNote = async (courseName, courseCode, file) => {
   formData.append('file', file);
 
   const { data } = await api.post('/Notes', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  });
+  return data.data;
+};
+
+const uploadAssignment = async (courseName, courseCode, assignmentTitle, importance, dueDate, file) => {
+  const formData = new FormData();
+  formData.append('courseName', courseName);
+  formData.append('courseCode', courseCode);
+  formData.append('assignmentTitle', assignmentTitle);
+  formData.append('importance', importance);
+  formData.append('dueDate', dueDate);
+  formData.append('file', file);
+
+  const { data } = await api.post('/Assignments', formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   });
   return data.data;
@@ -1134,6 +1186,18 @@ const downloadNote = async (id) => {
   const link = document.createElement('a');
   link.href = url;
   link.setAttribute('download', 'note.pdf');
+  document.body.appendChild(link);
+  link.click();
+};
+
+const downloadAssignment = async (id) => {
+  const response = await api.get(`/Assignments/${id}/download`, {
+    responseType: 'blob'
+  });
+  const url = window.URL.createObjectURL(new Blob([response.data]));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', 'assignment.pdf');
   document.body.appendChild(link);
   link.click();
 };
@@ -1173,12 +1237,13 @@ const getStudents = async (pageNumber = 1, pageSize = 10) => {
 | 14 | GET | `/api/Courses/{id}` | JWT | Get course by ID |
 | 15 | PUT | `/api/Courses/{id}` | Admin, Lecturer | Update course |
 | 16 | DELETE | `/api/Courses/{id}` | Admin | Delete course |
-| 17 | POST | `/api/Assignments` | Admin, Lecturer | Create assignment |
+| 17 | POST | `/api/Assignments` | Admin, Lecturer | Create assignment (PDF/DOCX) |
 | 18 | GET | `/api/Assignments` | JWT | List all assignments |
 | 19 | GET | `/api/Assignments/paged` | JWT | List assignments (paginated) |
 | 20 | GET | `/api/Assignments/{id}` | JWT | Get assignment by ID |
-| 21 | PUT | `/api/Assignments/{id}` | Admin, Lecturer | Update assignment |
-| 22 | DELETE | `/api/Assignments/{id}` | Admin, Lecturer | Delete assignment |
+| 21 | GET | `/api/Assignments/{id}/download` | JWT | Download assignment file |
+| 22 | PUT | `/api/Assignments/{id}` | Admin, Lecturer | Update assignment |
+| 23 | DELETE | `/api/Assignments/{id}` | Admin, Lecturer | Delete assignment |
 | 23 | POST | `/api/Notes` | Admin, Lecturer, Student | Upload note (PDF/DOCX) |
 | 24 | GET | `/api/Notes` | JWT | List all notes |
 | 25 | GET | `/api/Notes/paged` | JWT | List notes (paginated) |

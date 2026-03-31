@@ -2,9 +2,47 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_defaults.dart';
+import '../../../core/api/models/assignment_model.dart';
+import '../../../core/api/services/assignment_service.dart';
 
-class UpcomingDeadlinesSection extends StatelessWidget {
+class UpcomingDeadlinesSection extends StatefulWidget {
   const UpcomingDeadlinesSection({super.key});
+
+  @override
+  State<UpcomingDeadlinesSection> createState() =>
+      _UpcomingDeadlinesSectionState();
+}
+
+class _UpcomingDeadlinesSectionState extends State<UpcomingDeadlinesSection> {
+  List<AssignmentResponse> _assignments = [];
+  bool _isLoading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAssignments();
+  }
+
+  Future<void> _loadAssignments() async {
+    final response = await AssignmentService.getAllAssignments();
+    if (mounted) {
+      setState(() {
+        if (response.success && response.data != null) {
+          final now = DateTime.now();
+          _assignments =
+              response.data!.where((a) => a.dueDate.isAfter(now)).toList()
+                ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+          if (_assignments.length > 3) {
+            _assignments = _assignments.sublist(0, 3);
+          }
+        } else {
+          _error = response.message;
+        }
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +67,10 @@ class UpcomingDeadlinesSection extends StatelessWidget {
               TextButton(
                 onPressed: () {},
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [AppColors.primaryBlue, AppColors.primaryPurple],
@@ -49,38 +90,87 @@ class UpcomingDeadlinesSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          _buildGlassDeadlineItem(
-            context,
-            course: 'Data Structures',
-            assignment: 'Binary Tree Implementation',
-            dueDate: 'Tomorrow',
-            priority: 'High',
-            color: AppColors.accentPink,
-            gradientColors: [AppColors.accentPink, AppColors.primaryPurple],
-          ),
-          const SizedBox(height: 12),
-          _buildGlassDeadlineItem(
-            context,
-            course: 'Calculus II',
-            assignment: 'Integration Quiz',
-            dueDate: 'In 3 days',
-            priority: 'Medium',
-            color: AppColors.accentCyan,
-            gradientColors: [AppColors.accentCyan, AppColors.primaryBlue],
-          ),
-          const SizedBox(height: 12),
-          _buildGlassDeadlineItem(
-            context,
-            course: 'Computer Networks',
-            assignment: 'Protocol Analysis',
-            dueDate: 'In 5 days',
-            priority: 'Low',
-            color: AppColors.primaryPurple,
-            gradientColors: [AppColors.primaryPurple, AppColors.accentPink],
-          ),
+          if (_isLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (_error != null)
+            Center(
+              child: Text(
+                'Failed to load deadlines',
+                style: TextStyle(
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.placeholder,
+                ),
+              ),
+            )
+          else if (_assignments.isEmpty)
+            Center(
+              child: Text(
+                'No upcoming deadlines',
+                style: TextStyle(
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.placeholder,
+                ),
+              ),
+            )
+          else
+            ..._assignments.asMap().entries.map((entry) {
+              final assignment = entry.value;
+              final dueIn = _formatDueDate(assignment.dueDate);
+              final priorityColor = _getPriorityColor(assignment.importance);
+              final priorityText = assignment.importanceText;
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildGlassDeadlineItem(
+                  context,
+                  course: '${assignment.courseCode} - ${assignment.courseName}',
+                  assignment: assignment.assignmentTitle,
+                  dueDate: dueIn,
+                  priority: priorityText,
+                  color: priorityColor,
+                  gradientColors: _getGradientColors(assignment.importance),
+                ),
+              );
+            }),
         ],
       ),
     );
+  }
+
+  String _formatDueDate(DateTime dueDate) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final due = DateTime(dueDate.year, dueDate.month, dueDate.day);
+    final difference = due.difference(today).inDays;
+
+    if (difference == 0) return 'Today';
+    if (difference == 1) return 'Tomorrow';
+    if (difference < 7) return 'In $difference days';
+    return '${dueDate.day}/${dueDate.month}/${dueDate.year}';
+  }
+
+  Color _getPriorityColor(int importance) {
+    switch (importance) {
+      case 2:
+        return AppColors.accentPink;
+      case 1:
+        return AppColors.accentCyan;
+      default:
+        return AppColors.primaryPurple;
+    }
+  }
+
+  List<Color> _getGradientColors(int importance) {
+    switch (importance) {
+      case 2:
+        return [AppColors.accentPink, AppColors.primaryPurple];
+      case 1:
+        return [AppColors.accentCyan, AppColors.primaryBlue];
+      default:
+        return [AppColors.primaryPurple, AppColors.accentPink];
+    }
   }
 
   Widget _buildGlassDeadlineItem(
@@ -131,7 +221,6 @@ class UpcomingDeadlinesSection extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // Gradient indicator
               Container(
                 width: 5,
                 height: 55,
@@ -161,7 +250,9 @@ class UpcomingDeadlinesSection extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? AppColors.darkTextPrimary : Colors.black87,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : Colors.black87,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -169,7 +260,9 @@ class UpcomingDeadlinesSection extends StatelessWidget {
                       course,
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.placeholder,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.placeholder,
                       ),
                     ),
                   ],
@@ -179,15 +272,18 @@ class UpcomingDeadlinesSection extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: gradientColors.map((c) => c.withOpacity(0.2)).toList(),
+                        colors: gradientColors
+                            .map((c) => c.withOpacity(0.2))
+                            .toList(),
                       ),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: color.withOpacity(0.3),
-                      ),
+                      border: Border.all(color: color.withOpacity(0.3)),
                     ),
                     child: Text(
                       dueDate,
@@ -203,7 +299,9 @@ class UpcomingDeadlinesSection extends StatelessWidget {
                     priority,
                     style: TextStyle(
                       fontSize: 10,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.placeholder,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.placeholder,
                     ),
                   ),
                 ],

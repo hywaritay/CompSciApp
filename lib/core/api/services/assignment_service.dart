@@ -33,23 +33,47 @@ class AssignmentService {
     );
   }
 
-  static Future<ApiResponse<AssignmentResponse>> createAssignment(
-    CreateAssignmentRequest request,
-  ) async {
-    return ApiClient.post<AssignmentResponse>(
+  static Future<ApiResponse<AssignmentResponse>> createAssignment({
+    required String courseName,
+    required String courseCode,
+    required String assignmentTitle,
+    required int importance,
+    required DateTime dueDate,
+    required String filePath,
+  }) async {
+    return ApiClient.uploadFile<AssignmentResponse>(
       '/Assignments',
-      body: request.toJson(),
+      filePath: filePath,
+      fields: {
+        'courseName': courseName,
+        'courseCode': courseCode,
+        'assignmentTitle': assignmentTitle,
+        'importance': importance.toString(),
+        'dueDate': dueDate.toIso8601String(),
+      },
       fromJsonT: (json) => AssignmentResponse.fromJson(json),
     );
   }
 
   static Future<ApiResponse<AssignmentResponse>> updateAssignment(
-    String id,
-    CreateAssignmentRequest request,
-  ) async {
-    return ApiClient.put<AssignmentResponse>(
+    String id, {
+    required String courseName,
+    required String courseCode,
+    required String assignmentTitle,
+    required int importance,
+    required DateTime dueDate,
+    String? filePath,
+  }) async {
+    return ApiClient.updateFile<AssignmentResponse>(
       '/Assignments/$id',
-      body: request.toJson(),
+      filePath: filePath,
+      fields: {
+        'courseName': courseName,
+        'courseCode': courseCode,
+        'assignmentTitle': assignmentTitle,
+        'importance': importance.toString(),
+        'dueDate': dueDate.toIso8601String(),
+      },
       fromJsonT: (json) => AssignmentResponse.fromJson(json),
     );
   }
@@ -59,5 +83,9 @@ class AssignmentService {
       '/Assignments/$id',
       fromJsonT: (json) => json as bool,
     );
+  }
+
+  static Future<List<int>> downloadAssignment(String id) async {
+    return ApiClient.downloadFile('/Assignments/$id/download');
   }
 }

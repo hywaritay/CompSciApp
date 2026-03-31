@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_defaults.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/models/auth_models.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -11,13 +13,35 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  AuthResponse? _user;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    final user = await ApiClient.getSavedUser();
+    if (mounted) {
+      setState(() {
+        _user = user;
+        _isLoading = false;
+      });
+    }
+  }
+
   Future<void> _onRefresh() async {
-    await Future.delayed(const Duration(seconds: 1));
+    await _loadUser();
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final displayName = _user?.username ?? 'Student';
+    final email = _user?.email ?? '';
+    final role = _user?.role ?? 'Student';
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -28,14 +52,8 @@ class _ProfilePageState extends State<ProfilePage> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isDark
-                ? [
-                    AppColors.darkSurface,
-                    AppColors.darkBackground,
-                  ]
-                : [
-                    Colors.grey.shade50,
-                    Colors.white,
-                  ],
+                ? [AppColors.darkSurface, AppColors.darkBackground]
+                : [Colors.grey.shade50, Colors.white],
           ),
         ),
         child: SafeArea(
@@ -50,29 +68,24 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               child: Column(
                 children: [
-                  // Header
                   _buildHeader(context, isDark),
-                  
+
+                  //const SizedBox(height: 24),
+
+                  //_buildProfileStats(context, isDark),
+
                   const SizedBox(height: 24),
-                  
-                  // Profile Stats
-                  _buildProfileStats(context, isDark),
-                  
-                  const SizedBox(height: 24),
-                  
-                  // Academic Info
-                  _buildAcademicInfo(context, isDark),
-                  
-                  const SizedBox(height: 24),
-                  
-                  // Quick Actions
-                  _buildQuickActions(context, isDark),
-                  
-                  const SizedBox(height: 24),
-                  
-                  // Settings List
-                  _buildSettingsList(context, isDark),
-                  
+
+                  _buildAcademicInfo(context, isDark, displayName, email, role),
+
+                  //const SizedBox(height: 24),
+
+                  //_buildQuickActions(context, isDark),
+
+                  //const SizedBox(height: 24),
+
+                  //_buildSettingsList(context, isDark),
+
                   const SizedBox(height: 100),
                 ],
               ),
@@ -84,6 +97,12 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildHeader(BuildContext context, bool isDark) {
+    final displayName = _user?.username ?? 'Student';
+    final avatarLetter = displayName.isNotEmpty
+        ? displayName[0].toUpperCase()
+        : 'S';
+    final role = _user?.role ?? 'Student';
+
     return ClipRRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
@@ -114,18 +133,24 @@ class _ProfilePageState extends State<ProfilePage> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                // Title Row
                 Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [AppColors.primaryPurple, AppColors.accentPink],
+                          colors: [
+                            AppColors.primaryPurple,
+                            AppColors.accentPink,
+                          ],
                         ),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.person_outline, color: Colors.white, size: 24),
+                      child: const Icon(
+                        Icons.person_outline,
+                        color: Colors.white,
+                        size: 24,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -134,28 +159,36 @@ class _ProfilePageState extends State<ProfilePage> {
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppColors.darkTextPrimary : Colors.black87,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : Colors.black87,
                         ),
                       ),
                     ),
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [AppColors.primaryPurple, AppColors.accentPink],
-                        ),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: IconButton(
-                        icon: const Icon(Icons.edit_outlined, color: Colors.white, size: 20),
-                        onPressed: () {},
-                      ),
-                    ),
+                    // Container(
+                    //   decoration: BoxDecoration(
+                    //     gradient: const LinearGradient(
+                    //       colors: [
+                    //         AppColors.primaryPurple,
+                    //         AppColors.accentPink,
+                    //       ],
+                    //     ),
+                    //     borderRadius: BorderRadius.circular(10),
+                    //   ),
+                    //   child: IconButton(
+                    //     icon: const Icon(
+                    //       Icons.edit_outlined,
+                    //       color: Colors.white,
+                    //       size: 20,
+                    //     ),
+                    //     onPressed: () {},
+                    //   ),
+                    // ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 20),
-                
-                // Profile Card
+
                 ClipRRect(
                   borderRadius: BorderRadius.circular(20),
                   child: BackdropFilter(
@@ -185,75 +218,64 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                       child: Column(
                         children: [
-                          // Avatar
                           Container(
                             padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [AppColors.primaryPurple, AppColors.accentPink],
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  AppColors.primaryPurple,
+                                  AppColors.accentPink,
+                                ],
                               ),
                               shape: BoxShape.circle,
                             ),
                             child: Container(
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
-                                color: isDark ? AppColors.darkSurface : Colors.white,
+                                color: isDark
+                                    ? AppColors.darkSurface
+                                    : Colors.white,
                                 shape: BoxShape.circle,
                               ),
-                              child: const CircleAvatar(
+                              child: CircleAvatar(
                                 radius: 45,
                                 backgroundColor: AppColors.primaryPurple,
-                                child: Icon(Icons.person, color: Colors.white, size: 50),
-                              ),
-                            ),
-                          ),
-                          
-                          const SizedBox(height: 16),
-                          
-                          Text(
-                            'John Doe',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: isDark ? AppColors.darkTextPrimary : Colors.black87,
-                            ),
-                          ),
-                          
-                          const SizedBox(height: 4),
-                          
-                          Text(
-                            'CSIT Student',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: isDark ? AppColors.darkTextSecondary : AppColors.placeholder,
-                            ),
-                          ),
-                          
-                          const SizedBox(height: 12),
-                          
-                          // Year and Semester Badge
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [AppColors.primaryPurple.withOpacity(0.2), AppColors.accentPink.withOpacity(0.2)],
-                              ),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.school_outlined, size: 16, color: AppColors.primaryPurple),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Year 2, Semester 2',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.primaryPurple,
+                                child: Text(
+                                  avatarLetter,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 40,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                              ],
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          _isLoading
+                              ? const CircularProgressIndicator()
+                              : Text(
+                                  displayName,
+                                  style: TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark
+                                        ? AppColors.darkTextPrimary
+                                        : Colors.black87,
+                                  ),
+                                ),
+
+                          const SizedBox(height: 4),
+
+                          Text(
+                            role,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.placeholder,
                             ),
                           ),
                         ],
@@ -311,7 +333,14 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildStatCard(BuildContext context, String label, String value, IconData icon, Color color, bool isDark) {
+  Widget _buildStatCard(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+    bool isDark,
+  ) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: BackdropFilter(
@@ -363,7 +392,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 label,
                 style: TextStyle(
                   fontSize: 11,
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.placeholder,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.placeholder,
                 ),
               ),
             ],
@@ -373,7 +404,13 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildAcademicInfo(BuildContext context, bool isDark) {
+  Widget _buildAcademicInfo(
+    BuildContext context,
+    bool isDark,
+    String username,
+    String email,
+    String role,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppDefaults.padding),
       child: ClipRRect(
@@ -412,33 +449,38 @@ class _ProfilePageState extends State<ProfilePage> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [AppColors.primaryPurple, AppColors.accentPink],
+                          colors: [
+                            AppColors.primaryPurple,
+                            AppColors.accentPink,
+                          ],
                         ),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.school_outlined, color: Colors.white, size: 20),
+                      child: const Icon(
+                        Icons.school_outlined,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      'Academic Information',
+                      'Account Information',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTextPrimary : Colors.black87,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : Colors.black87,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                _buildInfoRow('Student ID', 'CSIT-2024-0123', isDark),
+                _buildInfoRow('Username', username, isDark),
                 const SizedBox(height: 10),
-                _buildInfoRow('Program', 'Bachelor of Computer Science', isDark),
+                _buildInfoRow('Email', email, isDark),
                 const SizedBox(height: 10),
-                _buildInfoRow('Specialization', 'Information Technology', isDark),
-                const SizedBox(height: 10),
-                _buildInfoRow('Enrollment Year', '2024', isDark),
-                const SizedBox(height: 10),
-                _buildInfoRow('Expected Graduation', '2028', isDark),
+                _buildInfoRow('Role', role, isDark),
               ],
             ),
           ),
@@ -458,12 +500,15 @@ class _ProfilePageState extends State<ProfilePage> {
             color: isDark ? AppColors.darkTextSecondary : AppColors.placeholder,
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: isDark ? AppColors.darkTextPrimary : Colors.black87,
+        Flexible(
+          child: Text(
+            value,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: isDark ? AppColors.darkTextPrimary : Colors.black87,
+            ),
+            textAlign: TextAlign.end,
           ),
         ),
       ],
@@ -523,7 +568,13 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildActionButton(BuildContext context, String label, IconData icon, Color color, bool isDark) {
+  Widget _buildActionButton(
+    BuildContext context,
+    String label,
+    IconData icon,
+    Color color,
+    bool isDark,
+  ) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: BackdropFilter(
@@ -647,7 +698,13 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildSettingsItem(BuildContext context, IconData icon, String title, Color color, bool isDark) {
+  Widget _buildSettingsItem(
+    BuildContext context,
+    IconData icon,
+    String title,
+    Color color,
+    bool isDark,
+  ) {
     return ListTile(
       onTap: () {},
       leading: Container(
@@ -678,7 +735,9 @@ class _ProfilePageState extends State<ProfilePage> {
       height: 1,
       indent: 70,
       endIndent: 16,
-      color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+      color: isDark
+          ? Colors.white.withOpacity(0.05)
+          : Colors.grey.withOpacity(0.1),
     );
   }
 }

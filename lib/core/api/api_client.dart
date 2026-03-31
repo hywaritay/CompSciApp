@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'models/models.dart';
 
 class ApiClient {
-  static const String baseUrl = 'http://localhost:5294/api';
+  static const String baseUrl = 'https://compsciapi.onrender.com/api';
 
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'auth_user';

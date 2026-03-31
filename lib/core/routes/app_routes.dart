@@ -9,6 +9,10 @@ class AppRoutes {
 
   /* <---- Resources Page -----> */
   static const resources = '/resources';
+  static const allCourses = '/allCourses';
+  static const allAssignments = '/allAssignments';
+  static const allPastQuestions = '/allPastQuestions';
+  static const allNotes = '/allNotes';
 
   /* <---- Profile Page -----> */
   static const profile = '/profile';

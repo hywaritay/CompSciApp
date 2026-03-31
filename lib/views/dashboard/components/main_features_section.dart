@@ -2,7 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_defaults.dart';
-import '../../entrypoint/entrypoint_ui.dart';
+import '../../../core/routes/app_routes.dart';
 
 class MainFeaturesSection extends StatelessWidget {
   const MainFeaturesSection({super.key});
@@ -41,11 +41,7 @@ class MainFeaturesSection extends StatelessWidget {
                 color: AppColors.primaryBlue,
                 gradientColors: [AppColors.primaryBlue, AppColors.accentCyan],
                 onTap: () {
-                  // Navigate to Resources page and select Course Allocation tab
-                  final entryPointState = entryPointKey.currentState;
-                  if (entryPointState != null) {
-                    entryPointState.changeTab(1); // Switch to Resources tab (index 1)
-                  }
+                  Navigator.pushNamed(context, AppRoutes.allCourses);
                 },
               ),
               _buildGlassFeatureCard(
@@ -56,11 +52,7 @@ class MainFeaturesSection extends StatelessWidget {
                 color: AppColors.accentPink,
                 gradientColors: [AppColors.accentPink, AppColors.primaryPurple],
                 onTap: () {
-                  // Navigate to Resources page and select Assignments tab
-                  final entryPointState = entryPointKey.currentState;
-                  if (entryPointState != null) {
-                    entryPointState.changeTab(1); // Switch to Resources tab (index 1)
-                  }
+                  Navigator.pushNamed(context, AppRoutes.allAssignments);
                 },
               ),
               _buildGlassFeatureCard(
@@ -71,11 +63,7 @@ class MainFeaturesSection extends StatelessWidget {
                 color: AppColors.accentCyan,
                 gradientColors: [AppColors.accentCyan, AppColors.primaryBlue],
                 onTap: () {
-                  // Navigate to Resources page and select Past Questions tab
-                  final entryPointState = entryPointKey.currentState;
-                  if (entryPointState != null) {
-                    entryPointState.changeTab(1); // Switch to Resources tab (index 1)
-                  }
+                  Navigator.pushNamed(context, AppRoutes.allPastQuestions);
                 },
               ),
               _buildGlassFeatureCard(
@@ -86,11 +74,7 @@ class MainFeaturesSection extends StatelessWidget {
                 color: AppColors.primaryPurple,
                 gradientColors: [AppColors.primaryPurple, AppColors.accentPink],
                 onTap: () {
-                  // Navigate to Resources page and select Notes tab
-                  final entryPointState = entryPointKey.currentState;
-                  if (entryPointState != null) {
-                    entryPointState.changeTab(1); // Switch to Resources tab (index 1)
-                  }
+                  Navigator.pushNamed(context, AppRoutes.allNotes);
                 },
               ),
             ],
@@ -180,7 +164,9 @@ class MainFeaturesSection extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTextPrimary : Colors.black87,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : Colors.black87,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -188,7 +174,9 @@ class MainFeaturesSection extends StatelessWidget {
                       subtitle,
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.placeholder,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.placeholder,
                       ),
                     ),
                   ],

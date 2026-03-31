@@ -17,9 +17,12 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  int _refreshKey = 0;
+
   Future<void> _onRefresh() async {
-    // Simulate network refresh
-    await Future.delayed(const Duration(seconds: 1));
+    setState(() {
+      _refreshKey++;
+    });
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -50,7 +53,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Container(
@@ -82,60 +85,46 @@ class _DashboardPageState extends State<DashboardPage> {
                 parent: AlwaysScrollableScrollPhysics(),
               ),
               slivers: [
-                // Sticky Header Section with Glass Effect
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _StickyHeaderDelegate(
                     isDark: isDark,
-                    child: const DashboardHeader(),
+                    child: DashboardHeader(
+                      key: ValueKey('header_$_refreshKey'),
+                    ),
                   ),
                 ),
-                
+
                 const SliverToBoxAdapter(child: SizedBox(height: 20)),
-                
-                // Quick Stats Overview
-                const SliverToBoxAdapter(
-                  child: QuickStatsSection(),
-                ),
-                
+
+                const SliverToBoxAdapter(child: QuickStatsSection()),
+
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                
-                // Main Functional Sections (Cards)
-                const SliverToBoxAdapter(
-                  child: MainFeaturesSection(),
-                ),
-                
+
+                const SliverToBoxAdapter(child: MainFeaturesSection()),
+
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                
-                // Quick Actions
-                const SliverToBoxAdapter(
-                  child: QuickActionsSection(),
-                ),
-                
+
+                const SliverToBoxAdapter(child: QuickActionsSection()),
+
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                
-                // Upcoming Deadlines
-                const SliverToBoxAdapter(
-                  child: UpcomingDeadlinesSection(),
+
+                SliverToBoxAdapter(
+                  child: UpcomingDeadlinesSection(
+                    key: ValueKey('deadlines_$_refreshKey'),
+                  ),
                 ),
-                
+
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                
-                // Study Progress
-                const SliverToBoxAdapter(
-                  child: StudyProgressSection(),
-                ),
-                
-                // Bottom padding
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: 100),
-                ),
+
+                const SliverToBoxAdapter(child: StudyProgressSection()),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 100)),
               ],
             ),
           ),
         ),
       ),
-      // AI Assistant FAB with Glass Effect
       floatingActionButton: _buildGlassFAB(context),
     );
   }
@@ -171,7 +160,11 @@ class _DashboardPageState extends State<DashboardPage> {
             },
             backgroundColor: Colors.transparent,
             elevation: 0,
-            child: const Icon(Icons.smart_toy_outlined, color: Colors.white, size: 28),
+            child: const Icon(
+              Icons.smart_toy_outlined,
+              color: Colors.white,
+              size: 28,
+            ),
           ),
         ),
       ),
@@ -187,7 +180,9 @@ class _DashboardPageState extends State<DashboardPage> {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
           child: AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
             backgroundColor: isDark
                 ? AppColors.darkSurface.withOpacity(0.9)
                 : Colors.white.withOpacity(0.9),
@@ -201,7 +196,11 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.smart_toy_outlined, color: Colors.white, size: 24),
+                  child: const Icon(
+                    Icons.smart_toy_outlined,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -219,7 +218,9 @@ class _DashboardPageState extends State<DashboardPage> {
                 Text(
                   'Your AI study assistant is ready!',
                   style: TextStyle(
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.placeholder,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.placeholder,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -227,7 +228,9 @@ class _DashboardPageState extends State<DashboardPage> {
                   decoration: InputDecoration(
                     hintText: 'Ask me anything...',
                     filled: true,
-                    fillColor: isDark ? AppColors.darkCard : Colors.grey.shade100,
+                    fillColor: isDark
+                        ? AppColors.darkCard
+                        : Colors.grey.shade100,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -240,7 +243,10 @@ class _DashboardPageState extends State<DashboardPage> {
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.grey.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(10),
@@ -274,18 +280,18 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 }
 
-// Sticky Header Delegate
 class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
   final bool isDark;
   final Widget child;
 
-  _StickyHeaderDelegate({
-    required this.isDark,
-    required this.child,
-  });
+  _StickyHeaderDelegate({required this.isDark, required this.child});
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: isDark

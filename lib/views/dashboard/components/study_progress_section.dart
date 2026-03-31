@@ -30,38 +30,38 @@ class StudyProgressSection extends StatelessWidget {
           const SizedBox(height: 16),
           
           // Course Progress
-          Text(
-            'Course Completion',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: isDark ? AppColors.darkTextPrimary : Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _buildGlassCourseProgressItem(
-            context,
-            course: 'Data Structures',
-            progress: 0.75,
-            color: AppColors.primaryBlue,
-            gradientColors: [AppColors.primaryBlue, AppColors.accentCyan],
-          ),
-          const SizedBox(height: 12),
-          _buildGlassCourseProgressItem(
-            context,
-            course: 'Calculus II',
-            progress: 0.60,
-            color: AppColors.accentCyan,
-            gradientColors: [AppColors.accentCyan, AppColors.primaryBlue],
-          ),
-          const SizedBox(height: 12),
-          _buildGlassCourseProgressItem(
-            context,
-            course: 'Computer Networks',
-            progress: 0.45,
-            color: AppColors.primaryPurple,
-            gradientColors: [AppColors.primaryPurple, AppColors.accentPink],
-          ),
+          // Text(
+          //   'Course Completion',
+          //   style: TextStyle(
+          //     fontSize: 16,
+          //     fontWeight: FontWeight.w600,
+          //     color: isDark ? AppColors.darkTextPrimary : Colors.black87,
+          //   ),
+          // ),
+          // const SizedBox(height: 12),
+          // _buildGlassCourseProgressItem(
+          //   context,
+          //   course: 'Data Structures',
+          //   progress: 0.75,
+          //   color: AppColors.primaryBlue,
+          //   gradientColors: [AppColors.primaryBlue, AppColors.accentCyan],
+          // ),
+          // const SizedBox(height: 12),
+          // _buildGlassCourseProgressItem(
+          //   context,
+          //   course: 'Calculus II',
+          //   progress: 0.60,
+          //   color: AppColors.accentCyan,
+          //   gradientColors: [AppColors.accentCyan, AppColors.primaryBlue],
+          // ),
+          // const SizedBox(height: 12),
+          // _buildGlassCourseProgressItem(
+          //   context,
+          //   course: 'Computer Networks',
+          //   progress: 0.45,
+          //   color: AppColors.primaryPurple,
+          //   gradientColors: [AppColors.primaryPurple, AppColors.accentPink],
+          // ),
         ],
       ),
     );
